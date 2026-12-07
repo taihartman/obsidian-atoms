@@ -127,7 +127,9 @@ export function createG2PreparationService({ store, now = () => Date.now(), gene
     },
 
     async get(binding, preparationId) {
-      return publicProposal(await store.g2PreparationGet(binding.email, preparationId, binding.familyId));
+      // The retention sweep is hourly, so an expired row can outlive its TTL; expiry is decided here.
+      const row = await store.g2PreparationGet(binding.email, preparationId, binding.familyId);
+      return row && row.expiresAt > now() ? publicProposal(row) : null;
     },
 
     async cancel(binding, preparationId) {

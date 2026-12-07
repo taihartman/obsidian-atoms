@@ -116,9 +116,12 @@ export const config = {
     const hours = Number(env("G2_TRANSCRIPT_RETENTION_HOURS", "24"));
     return Number.isFinite(hours) && hours >= 0 && hours <= 24 ? hours * 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
   },
+  // Hourly: every sweep is a query, and a per-minute query kept Neon from ever scaling to zero.
+  // Tickets and preparations check expiry on read; the sweep bounds how long expired rows (and
+  // applied G2 receipts, still listed to their own account) linger — up to an hour now.
   get g2SweepIntervalMs() {
-    const value = Number(env("G2_SWEEP_INTERVAL_MS", "60000"));
-    return Number.isInteger(value) && value >= 10_000 && value <= 3_600_000 ? value : 60_000;
+    const value = Number(env("G2_SWEEP_INTERVAL_MS", "3600000"));
+    return Number.isInteger(value) && value >= 10_000 && value <= 3_600_000 ? value : 3_600_000;
   },
   get g2MetadataTimeoutMs() {
     const value = Number(env("G2_METADATA_TIMEOUT_MS", "12000"));
