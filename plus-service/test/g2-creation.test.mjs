@@ -212,6 +212,21 @@ describe("G2 prepare, confirm, and delivery", () => {
     });
   });
 
+  it("does not show an expired proposal before the sweep removes it", async () => {
+    await withStore("memory", async (store) => {
+      const liveBinding = await seeded(store);
+      let now = Date.parse("2026-09-08T22:00:00Z");
+      const service = createG2PreparationService({
+        store, now: () => now,
+        generate: async () => ({ title: "Gone soon", tags: [], links: [] }),
+      });
+      const proposal = await service.prepare(liveBinding, { transcript, capturedAt, transcriptionId: "trn_expired_get" });
+      assert.equal((await service.get(liveBinding, proposal.preparationId)).preparationId, proposal.preparationId);
+      now += 16 * 60 * 1000;
+      assert.equal(await service.get(liveBinding, proposal.preparationId), null);
+    });
+  });
+
   it("rechecks withdrawal inside the atomic enqueue boundary", async () => {
     await withStore("memory", async (store) => {
       const liveBinding = await seeded(store);
